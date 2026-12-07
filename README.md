@@ -1,41 +1,68 @@
-# BDA403-6N – Agentic AI Laboratory Experiments
+# Lab 4: Building a Semantic Kernel Service Wrapper with Function Chains
 
-**Student Name:** Jovana Lijo  
-**Register Number:** 24215212  
-**Class:** 6BDA (B.Sc. Data Science)  
-**Institution:** School of Sciences, CHRIST (Deemed to be University), Delhi NCR Campus  
+**Student Name:** [Your Full Name]  
+**Registration Number:** [Your Registration Number]  
+**Program:** B.Sc. Data Science – Third Year  
 
----
+## 1. Problem Statement & Objectives
+Manual execution of multi-step data cleaning, metric computation, and reporting scripts is error-prone and difficult to maintain. This project implements a modular **Microsoft Semantic Kernel Service Wrapper** in Python that orchestrates native data science functions into an automated sequential pipeline for **Student Performance Analysis**.
 
-## Overview
-This repository contains the independent laboratory implementations, prompt engineering configurations, Python source code, and evaluation documentation for **BDA403-6N – Agentic AI (Introduction to AI Agents and Large Language Models)**.
+**Key Objectives:**
+- Register reusable Pandas data processing functions as Semantic Kernel plugins using `@kernel_function`.
+- Build a decoupled `SemanticKernelWorkflowService` wrapper to invoke functions individually or in chained pipelines.
+- Enforce input validation, anomaly handling, and intermediate state logging without external commercial API dependencies.
 
----
+## 2. Dataset Description
+`data/student_marks.csv` contains 10 student academic records with columns:
+- `student_id`: Unique student identifier (`S001`–`S010`)
+- `name`: Full name of the student
+- `math`, `science`, `english`: Subject scores on a `0–100` scale (includes intentional missing values and out-of-bounds scores like `105` and `-10` to test data validation)
+- `attendance_pct`: Attendance percentage (`0–100`)
 
-## Repository Structure
-* `Lab-1/` — Persona definition, system instructions, constraints, 5-prompt test logs, iterative refinements, and screenshots for the **DataPrep Mentor** Custom GPT.
-* `Lab-2/` — Python script, requirements file, Google Colab notebook, and execution screenshots implementing single-turn and multi-turn OpenAI Chat Completions with conversational memory and exception handling.
+## 3. Architecture & Function Chain Flow
+```text
+[data/student_marks.csv]
+          │
+          ▼  (file_path)
+┌───────────────────────────────────────────┐
+│ Step 1: validate_and_clean_data           │ ──► outputs/step_1_validate_and_clean_data.json
+└───────────────────────────────────────────┘
+          │
+          ▼  (cleaned_data_json)
+┌───────────────────────────────────────────┐
+│ Step 2: calculate_metrics_and_grades      │ ──► outputs/step_2_calculate_metrics_and_grades.json
+└───────────────────────────────────────────┘
+          │
+          ▼  (enriched_data_json)
+┌───────────────────────────────────────────┐
+│ Step 3: generate_performance_summary      │ ──► outputs/final_performance_report.json
+└───────────────────────────────────────────┘
+```
 
----
+## 4. Installation & Execution
+```bash
+# 1. Clone repository
+git clone https://github.com/<your-username>/Lab04-SemanticKernel-FunctionChains.git
+cd Lab04-SemanticKernel-FunctionChains
 
-## Lab 1: Building a Custom GPT Assistant
-* **Objective:** Design and refine a domain-specific AI assistant using structured system instructions, behavioral constraints, and output formatting rules.
-* **Implementation:** Built **DataPrep Mentor**, an interview preparation coach for Data Science students that uses Socratic questioning rather than giving immediate copy-paste answers.
-* **Key Learning Outcomes:**
-  * Structured system prompts (`Role`, `Objectives`, `Constraints`, `Expected Output`) prevent response drift.
-  * Iterative testing across edge cases (e.g., direct code-dump requests and off-topic queries) is essential to enforce guardrails.
+# 2. Create and activate virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 
----
+# 3. Install dependencies
+pip install -r requirements.txt
 
-## Lab 2: OpenAI API Integration with Python
-* **Objective:** Build a programmatic conversational AI assistant using Python and the `openai` SDK with secure credential management, memory retention, and robust error handling.
-* **Key Features Implemented:**
-  1. **Secure Credential Handling:** Reads `OPENAI_API_KEY` from Google Colab `userdata` secrets or local `.env` environment variables without hardcoding secrets.
-  2. **Single-Turn vs. Multi-Turn Modes:** Demonstrates stateless API calls alongside stateful conversations where message history (`system`, `user`, `assistant` roles) is maintained via a sliding memory window.
-  3. **Exception Handling:** Gracefully catches `AuthenticationError`, `RateLimitError`, `APIConnectionError`, and general `APIError` exceptions.
+# 4. Run the workflow
+python main.py
+```
 
-### Execution Procedure
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/jovverse/agenticai.git](https://github.com/jovverse/agenticai.git)
-   cd agenticai/Lab-2
+## 5. Function & Service Wrapper Breakdown
+- **`validate_and_clean_data`**: Verifies file existence and schema, flags out-of-range marks (`< 0` or `> 100`), and imputes missing subject marks using subject medians.
+- **`calculate_metrics_and_grades`**: Computes total marks, percentage averages, and assigns academic tiers (`Distinction`, `First Class`, `Pass`, `At Risk`).
+- **`generate_performance_summary`**: Aggregates cohort statistics (mean, median, standard deviation, subject averages), identifies top performers, and flags at-risk students.
+- **`SemanticKernelWorkflowService`**: Initializes the Semantic Kernel instance, registers `StudentAnalyticsPlugin`, executes standalone or chained steps via `KernelArguments`, and persists intermediate JSON outputs.
+
+## 6. Testing Results & Learning Outcomes
+- **Individual Invocation:** Verified `validate_and_clean_data` independently cleans missing math score for `S004` and out-of-range scores for `S007` (`105`) and `S009` (`-10`).
+- **Chained Execution:** Confirmed seamless JSON handoff across all 3 functions, generating `final_performance_report.json`.
+- **Error Handling:** Confirmed missing file paths and malformed JSON payloads raise descriptive `RuntimeError` exceptions cleanly.
